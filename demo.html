@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robotics VLA - Manipulation Demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d18;color:#edf4ff;font-family:Arial,sans-serif;padding:25px}
+main{max-width:950px;margin:auto}
+h1{color:#55b8ff}
+p{color:#a9bad0;line-height:1.6}
+.panel{background:#111b2c;border:1px solid #293b53;border-radius:12px;padding:18px;margin:18px 0}
+canvas{width:100%;background:#101c2d;border:1px solid #334760;border-radius:9px;display:block}
+button{background:#55b8ff;color:#071321;border:0;border-radius:7px;padding:12px 20px;font-weight:bold;cursor:pointer;margin:5px}
+button.secondary{background:#26364d;color:white}
+input{background:#080d18;color:white;border:1px solid #40536c;padding:12px;border-radius:7px;width:100%;margin:8px 0}
+#status{color:#50e3d0;font-weight:bold}
+.metrics{display:flex;gap:12px;flex-wrap:wrap}
+.metric{background:#080d18;padding:12px;border-radius:8px;flex:1;min-width:120px}
+.metric strong{display:block;color:#55b8ff;font-size:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Vision-Language-Action Robotics</h1>
+<p>Interactive robotic manipulation prototype | Browser-based simulation</p>
+
+<div class="panel">
+<h3>Natural Language Instruction</h3>
+<input id="instruction" value="Pick up the red block and place it inside the blue container.">
+<button onclick="runTask()">Execute Task</button>
+<button class="secondary" onclick="resetTask()">Reset Simulation</button>
+<p id="status">Status: Ready for instruction</p>
+</div>
+
+<div class="panel">
+<h3>Robot Simulation Environment</h3>
+<canvas id="scene" width="850" height="420"></canvas>
+<p>Red object = Target block | Blue region = Destination container</p>
+</div>
+
+<div class="panel">
+<h3>Execution Metrics</h3>
+<div class="metrics">
+<div class="metric">Task status<strong id="result">Ready</strong></div>
+<div class="metric">Actions<strong id="actions">0</strong></div>
+<div class="metric">Completion<strong id="progress">0%</strong></div>
+<div class="metric">Elapsed time<strong id="time">0 s</strong></div>
+</div>
+</div>
+
+<div class="panel">
+<h3>System Pipeline</h3>
+<p id="pipeline">1. Instruction input → 2. Target identification → 3. Action planning → 4. Robot execution → 5. Task verification</p>
+<p><strong>Prototype limitation:</strong> This demo uses predefined 2D animation and simple instruction checking. It does not yet use a trained VLA model, physics engine or learned world model.</p>
+</div>
+</main>
+
+<script>
+const canvas=document.getElementById("scene");
+const ctx=canvas.getContext("2d");
+
+let robot={x:150,y:180};
+let block={x:430,y:270};
+let carrying=false;
+let running=false;
+let completed=false;
+let progress=0;
+let actions=0;
+let start=0;
+let elapsed=0;
+let phase=0;
+let timer=null;
+let animation=null;
+
+const target={x:680,y:270};
+
+function draw(){
+ ctx.clearRect(0,0,850,420);
+
+ // Floor
+ ctx.fillStyle="#1a2a3c";
+ ctx.fillRect(0,340,850,80);
+ ctx.strokeStyle="#40536c";
+ ctx.beginPath();ctx.moveTo(0,340);ctx.lineTo(850,340);ctx.stroke();
+
+ // Destination
+ ctx.fillStyle="#123c63";
+ ctx.fillRect(620,220,130,100);
+ ctx.strokeStyle="#55b8ff";
+ ctx.lineWidth=3;
+ ctx.strokeRect(620,220,130,100);
+ ctx.fillStyle="#9acfff";
+ ctx.font="15px Arial";
+ ctx.fillText("BLUE CONTAINER",625,210);
+
+ // Robot base
+ ctx.fillStyle="#55b8ff";
+ ctx.beginPath();ctx.arc(150,340,35,0,Math.PI*2);ctx.fill();
+
+ // Robot arm
+ const shoulder={x:150,y:300};
+ const elbow={x:robot.x-45,y:robot.y-35};
+ const wrist={x:robot.x,y:robot.y};
+
+ ctx.lineWidth=17;
+ ctx.lineCap="round";
+ ctx.strokeStyle="#55b8ff";
+ ctx.beginPath();
+ ctx.moveTo(shoulder.x,shoulder.y);
+ ctx.lineTo(elbow.x,elbow.y);
+ ctx.lineTo(wrist.x,wrist.y);
+ ctx.stroke();
+
+ ctx.fillStyle="#50e3d0";
+ ctx.beginPath();ctx.arc(elbow.x,elbow.y,12,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(wrist.x,wrist.y,10,0,Math.PI*2);ctx.fill();
+
+ // Gripper
+ ctx.strokeStyle="#50e3d0";
+ ctx.lineWidth=5;
+ ctx.beginPath();
+ ctx.moveTo(robot.x-12,robot.y+5);
+ ctx.lineTo(robot.x-12,robot.y+18);
+ ctx.moveTo(robot.x+12,robot.y+5);
+ ctx.lineTo(robot.x+12,robot.y+18);
+ ctx.stroke();
+
+ // Block
+ if(!completed || carrying){
+   ctx.fillStyle="#ff555f";
+   ctx.fillRect(block.x-20,block.y-20,40,40);
+   ctx.fillStyle="white";
+   ctx.font="12px Arial";
+   ctx.fillText("RED BLOCK",block.x-35,block.y-30);
+ }
+ else{
+   ctx.fillStyle="#ff555f";
+   ctx.fillRect(block.x-20,block.y-20,40,40);
+ }
+
+ // Robot label
+ ctx.fillStyle="white";
+ ctx.font="14px Arial";
+ ctx.fillText("ROBOT ARM",100,390);
+}
+
+function moveTo(x,y,duration,callback){
+ const sx=robot.x,sy=robot.y;
+ const begin=performance.now();
+
+ function step(now){
+   let t=Math.min((now-begin)/duration,1);
+   let smooth=t*t*(3-2*t);
+   robot.x=sx+(x-sx)*smooth;
+   robot.y=sy+(y-sy)*smooth;
+
+   if(carrying){
+     block.x=robot.x;
+     block.y=robot.y+30;
+   }
+   draw();
+
+   if(t<1) animation=requestAnimationFrame(step);
+   else callback();
+ }
+ animation=requestAnimationFrame(step);
+}
+
+function setStatus(message){
+ document.getElementById("status").textContent="Status: "+message;
+}
+
+function updateMetrics(){
+ document.getElementById("actions").textContent=actions;
+ document.getElementById("progress").textContent=progress+"%";
+ document.getElementById("time").textContent=
+ ((performance.now()-start)/1000).toFixed(1)+" s";
+}
+
+function runTask(){
+ if(running)return;
+
+ const instruction=document.getElementById("instruction").value.toLowerCase();
+ if(!instruction.includes("red") || !instruction.includes("blue")){
+   setStatus("Please specify the red block and blue container.");
+   return;
+ }
+
+ resetTask();
+ running=true;
+ start=performance.now();
+ setStatus("Identifying target object...");
+ document.getElementById("result").textContent="Running";
+
+ setTimeout(()=>{
+  setStatus("Target identified. Planning movement...");
+  actions=1;progress=15;updateMetrics();
+
+  moveTo(430,240,1300,()=>{
+   setStatus("Gripper approaching target...");
+   actions=2;progress=35;updateMetrics();
+
+   setTimeout(()=>{
+    carrying=true;
+    setStatus("Object grasped. Moving to destination...");
+    actions=3;progress=55;updateMetrics();
+    draw();
+
+    moveTo(680,180,1600,()=>{
+     setStatus("Placing object inside container...");
+     actions=4;progress=80;updateMetrics();
+
+     setTimeout(()=>{
+      carrying=false;
+      completed=true;
+      block.x=680;
+      block.y=270;
+      draw();
+      progress=100;
+      actions=5;
+      running=false;
+      document.getElementById("result").textContent="Success";
+      setStatus("Task completed successfully!");
+      updateMetrics();
+     },500);
+    });
+   },500);
+  });
+ },700);
+}
+
+function resetTask(){
+ if(animation)cancelAnimationFrame(animation);
+ if(timer)clearTimeout(timer);
+ running=false;
+ carrying=false;
+ completed=false;
+ progress=0;
+ actions=0;
+ robot={x:150,y:180};
+ block={x:430,y:270};
+ document.getElementById("result").textContent="Ready";
+ document.getElementById("actions").textContent="0";
+ document.getElementById("progress").textContent="0%";
+ document.getElementById("time").textContent="0 s";
+ setStatus("Ready for instruction");
+ draw();
+}
+
+draw();
+</script>
+</body>
+</html>
