@@ -1,0 +1,390 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Robotics research project exploring Vision-Language-Action models, world models, simulation and robotic evaluation.">
+<title>Robotics VLA | World Models Research</title>
+
+<style>
+:root {
+  --bg: #080d18;
+  --panel: #111b2c;
+  --text: #edf4ff;
+  --muted: #9aabc2;
+  --blue: #55b8ff;
+  --cyan: #50e3d0;
+  --border: #26364d;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  line-height: 1.7;
+}
+
+a { color: inherit; text-decoration: none; }
+
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(8,13,24,.95);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.logo { font-weight: bold; color: var(--cyan); }
+
+nav .links { display: flex; gap: 22px; flex-wrap: wrap; }
+nav a { font-size: 13px; color: var(--muted); }
+nav a:hover { color: var(--cyan); }
+
+section { padding: 85px 8%; scroll-margin-top: 65px; }
+
+.hero {
+  min-height: 570px;
+  display: flex;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 80% 40%, #123958 0%, transparent 48%),
+    var(--bg);
+}
+
+.hero-content { max-width: 850px; }
+
+.tag {
+  display: inline-block;
+  border: 1px solid #286b81;
+  color: var(--cyan);
+  padding: 5px 13px;
+  border-radius: 30px;
+  font-size: 12px;
+  margin-bottom: 22px;
+}
+
+h1 {
+  font-size: clamp(38px, 6vw, 66px);
+  line-height: 1.13;
+  margin-bottom: 24px;
+}
+
+h1 span { color: var(--blue); }
+
+h2 { font-size: 32px; margin-bottom: 20px; }
+
+h3 { font-size: 18px; margin-bottom: 12px; }
+
+p { color: var(--muted); margin-bottom: 16px; }
+
+.hero p { max-width: 700px; font-size: 17px; }
+
+.buttons { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 30px; }
+
+.btn {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 7px;
+  background: var(--blue);
+  color: #071321;
+  font-weight: bold;
+}
+
+.btn.secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.btn:hover { opacity: .85; }
+
+.section-label {
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.card p { font-size: 14px; margin: 0; }
+
+.card h3 { color: var(--blue); }
+
+.architecture {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  margin: 30px auto;
+  text-align: center;
+}
+
+.architecture div {
+  background: var(--panel);
+  border: 1px solid #286b81;
+  border-radius: 9px;
+  padding: 17px;
+  font-weight: bold;
+}
+
+.arrow { color: var(--cyan); font-size: 20px; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+
+.pills span {
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--cyan);
+  font-size: 13px;
+}
+
+.status {
+  color: var(--cyan);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.metric {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 35px 8%;
+  text-align: center;
+}
+
+footer p { font-size: 13px; }
+
+@media(max-width:650px) {
+  nav { align-items: flex-start; flex-direction: column; }
+  nav .links { gap: 12px; }
+  section { padding: 60px 6%; }
+  .hero { min-height: 500px; }
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+  <div class="logo">ROBOTICS / AI LAB</div>
+  <div class="links">
+    <a href="#overview">Overview</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#technology">Technology</a>
+    <a href="#evaluation">Evaluation</a>
+    <a href="#about">About</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="tag">INDEPENDENT ROBOTICS RESEARCH PROJECT</div>
+
+    <h1>Vision-Language-Action <span>Robotics</span> with World Models</h1>
+
+    <p>
+      Exploring intelligent robotic systems that understand natural
+      language, interpret visual environments, predict action outcomes
+      and execute manipulation tasks through simulation.
+    </p>
+
+    <p class="status">● PROJECT STATUS: IN DEVELOPMENT</p>
+
+    <div class="buttons">
+      <a class="btn" href="#overview">Explore Project</a>
+      <a class="btn secondary"
+         href="https://github.com/pawarpavankumar/robotics-vla-world-model"
+         target="_blank">View GitHub ↗</a>
+    </div>
+  </div>
+</section>
+
+<section id="overview">
+  <div class="section-label">01 / Research Overview</div>
+  <h2>Building More Intelligent Robots</h2>
+  <p>
+    This project explores the integration of Vision-Language-Action
+    models, predictive world modeling and physics-based robotic
+    simulation to investigate language-conditioned manipulation.
+  </p>
+  <p>
+    The objective is to study how robots can connect human instructions
+    with visual perception, action planning and measurable task outcomes.
+  </p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Vision & Perception</h3>
+      <p>Explore visual scene understanding and object recognition
+      from camera observations.</p>
+    </div>
+    <div class="card">
+      <h3>Language Understanding</h3>
+      <p>Translate natural-language instructions into structured
+      robotic tasks.</p>
+    </div>
+    <div class="card">
+      <h3>World Models</h3>
+      <p>Investigate environment-state estimation and prediction
+      of possible action outcomes.</p>
+    </div>
+    <div class="card">
+      <h3>Robot Evaluation</h3>
+      <p>Study task success, execution latency, trajectory quality
+      and failure patterns.</p>
+    </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="section-label">02 / System Design</div>
+  <h2>Proposed System Architecture</h2>
+  <p>
+    A modular architecture connecting multimodal inputs,
+    predictive modeling, action planning and simulation.
+  </p>
+
+  <div class="architecture">
+    <div>Human Instruction + Visual Observation</div>
+    <div class="arrow">↓</div>
+    <div>Vision-Language Understanding</div>
+    <div class="arrow">↓</div>
+    <div>World State Estimation & Prediction</div>
+    <div class="arrow">↓</div>
+    <div>Action Planning & Robot Control</div>
+    <div class="arrow">↓</div>
+    <div>Physics-Based Robot Simulation</div>
+    <div class="arrow">↓</div>
+    <div>Data Collection & Performance Evaluation</div>
+  </div>
+</section>
+
+<section id="technology">
+  <div class="section-label">03 / Technical Stack</div>
+  <h2>Technologies & Research Frameworks</h2>
+  <p>Tools and frameworks selected for the proposed implementation.</p>
+
+  <div class="pills">
+    <span>Python</span>
+    <span>PyTorch</span>
+    <span>OpenVLA</span>
+    <span>MuJoCo</span>
+    <span>robosuite</span>
+    <span>robomimic</span>
+    <span>OpenCV</span>
+    <span>NumPy</span>
+    <span>Pandas</span>
+    <span>GitHub</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Simulation</h3>
+      <p>MuJoCo and robosuite for physics-based robotic
+      manipulation experiments.</p>
+    </div>
+    <div class="card">
+      <h3>Foundational Models</h3>
+      <p>OpenVLA as a reference framework for exploring
+      vision-language-action models.</p>
+    </div>
+    <div class="card">
+      <h3>Data & Learning</h3>
+      <p>PyTorch, NumPy and structured trajectory data
+      for model experimentation.</p>
+    </div>
+  </div>
+</section>
+
+<section id="evaluation">
+  <div class="section-label">04 / Performance Evaluation</div>
+  <h2>Evaluation Framework</h2>
+  <p>
+    The project will investigate measurable performance indicators
+    across different simulation tasks and environmental conditions.
+  </p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Task Success Rate</h3>
+      <p>Percentage of manipulation tasks completed successfully.</p>
+    </div>
+    <div class="card">
+      <h3>Action Latency</h3>
+      <p>Time required to generate and execute robot actions.</p>
+    </div>
+    <div class="card">
+      <h3>Collision Frequency</h3>
+      <p>Frequency of unintended collisions during execution.</p>
+    </div>
+    <div class="card">
+      <h3>Trajectory Deviation</h3>
+      <p>Difference between planned and executed movement paths.</p>
+    </div>
+  </div>
+
+  <p style="margin-top:25px">
+    Experimental metrics and quantitative results will be published
+    after implementation and validation. No benchmark results are
+    claimed at this stage.
+  </p>
+</section>
+
+<section id="about">
+  <div class="section-label">05 / Researcher</div>
+  <h2>About the Project Developer</h2>
+  <p>
+    Developed by Pavan Kumar, a Metallurgical Engineering student
+    interested in robotics, artificial intelligence, simulation,
+    materials research and data-driven engineering.
+  </p>
+  <p>
+    This independent project is an exploration of intelligent
+    robotic systems and the intersection of physical simulation
+    and multimodal AI.
+  </p>
+
+  <div class="buttons">
+    <a class="btn"
+       href="https://github.com/pawarpavankumar"
+       target="_blank">GitHub Profile ↗</a>
+  </div>
+</section>
+
+<footer>
+  <p>Vision-Language-Action Robotics with World Models</p>
+  <p>Independent Research Project | 2026</p>
+  <p>Built with curiosity for intelligent robotic systems.</p>
+</footer>
+
+</body>
+</html>
