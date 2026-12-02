@@ -1,0 +1,3 @@
+controller,trials,full_containment_successes,center_in_target_trials,full_containment_success_rate_percent,mean_settle_drift_m,success_definition,seed
+baseline,10,1,5,10.0,0.0,Entire 0.12 m x 0.12 m block footprint inside target zone,42
+adaptive,10,2,4,20.0,0.0,Entire 0.12 m x 0.12 m block footprint inside target zone,42
