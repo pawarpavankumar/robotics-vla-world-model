@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robotics Experiment Evaluation</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:25px;background:#080d18;color:#edf4ff;font-family:Arial,sans-serif}
+main{max-width:1050px;margin:auto}
+h1{color:#55b8ff}
+p{color:#9aabc2;line-height:1.6}
+.panel{background:#111b2c;border:1px solid #293b53;border-radius:12px;padding:20px;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;color:#b9c9dc;font-size:13px;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:11px;background:#080d18;color:white;border:1px solid #40536c;border-radius:6px}
+textarea{min-height:75px}
+button{background:#55b8ff;color:#071321;border:0;padding:12px 17px;border-radius:7px;font-weight:bold;cursor:pointer;margin:8px 5px 0 0}
+.secondary{background:#26364d;color:white}
+.danger{background:#873e4a;color:white}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.metric{background:#080d18;padding:15px;border-radius:8px}
+.metric span{font-size:12px;color:#9aabc2}
+.metric strong{display:block;font-size:25px;color:#50e3d0;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:650px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #293b53}
+th{color:#55b8ff}
+.table-wrap{overflow-x:auto}
+.status{color:#50e3d0}
+.note{font-size:12px;color:#9aabc2}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Robotics Experiment Evaluation</h1>
+<p>Trial logging, task performance analysis and experiment data export.</p>
+<p class="status">● Evaluation prototype | Local experiment records</p>
+
+<section class="panel">
+<h2>Record a New Experiment</h2>
+
+<form id="trialForm">
+<div class="grid">
+<div>
+<label>Task name</label>
+<input id="task" value="Red block to blue container" required>
+</div>
+<div>
+<label>Trial outcome</label>
+<select id="outcome">
+<option value="Success">Success</option>
+<option value="Failure">Failure</option>
+</select>
+</div>
+<div>
+<label>Execution time (seconds)</label>
+<input id="time" type="number" min="0" step="0.01" required placeholder="e.g. 4.6">
+</div>
+<div>
+<label>Actions executed</label>
+<input id="actions" type="number" min="0" step="1" required placeholder="e.g. 5">
+</div>
+<div>
+<label>Collision count</label>
+<input id="collisions" type="number" min="0" step="1" value="0" required>
+</div>
+<div>
+<label>Environment condition</label>
+<select id="condition">
+<option>Standard</option>
+<option>Changed object position</option>
+<option>Changed container position</option>
+<option>Other</option>
+</select>
+</div>
+</div>
+
+<label>Failure reason / experiment observations</label>
+<textarea id="notes" placeholder="Describe what happened during this trial..."></textarea>
+
+<button type="submit">Save Experiment Trial</button>
+</form>
+</section>
+
+<section class="panel">
+<h2>Performance Dashboard</h2>
+<div class="metrics">
+<div class="metric"><span>Total trials</span><strong id="total">0</strong></div>
+<div class="metric"><span>Success rate</span><strong id="success">0%</strong></div>
+<div class="metric"><span>Average execution time</span><strong id="average">0 s</strong></div>
+<div class="metric"><span>Total collisions</span><strong id="collisionTotal">0</strong></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>Experiment History</h2>
+<p id="empty">No experiment records yet. Complete a simulation and enter its measured results above.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Trial</th>
+<th>Task</th>
+<th>Outcome</th>
+<th>Time (s)</th>
+<th>Actions</th>
+<th>Collisions</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+<button onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="window.print()">Print Report</button>
+<button class="danger" onclick="clearData()">Clear Records</button>
+<p class="note">Records are saved in this browser on this device. Export your CSV regularly to keep a backup.</p>
+</section>
+
+<section class="panel">
+<h2>Evaluation Methodology</h2>
+<p><b>Success rate:</b> Successful trials divided by total trials × 100.</p>
+<p><b>Average execution time:</b> Total recorded execution time divided by number of trials.</p>
+<p><b>Collision count:</b> Sum of reported collisions across trials.</p>
+<p><b>Data integrity:</b> Record actual observations. Do not enter estimated or invented experimental results.</p>
+</section>
+
+</main>
+
+<script>
+const KEY="robotics_experiment_trials_v1";
+let trials=[];
+
+try {
+  trials=JSON.parse(localStorage.getItem(KEY)||"[]");
+  if(!Array.isArray(trials)) trials=[];
+} catch(e) { trials=[]; }
+
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(trials));
+  render();
+}
+
+document.getElementById("trialForm").addEventListener("submit",function(e){
+  e.preventDefault();
+
+  const time=Number(document.getElementById("time").value);
+  const actions=Number(document.getElementById("actions").value);
+  const collisions=Number(document.getElementById("collisions").value);
+
+  if(!Number.isFinite(time)||time<0||
+     !Number.isInteger(actions)||actions<0||
+     !Number.isInteger(collisions)||collisions<0){
+    alert("Enter valid non-negative measurements.");
+    return;
+  }
+
+  const trial={
+    id:trials.length+1,
+    date:new Date().toISOString(),
+    task:document.getElementById("task").value.trim(),
+    outcome:document.getElementById("outcome").value,
+    time:time,
+    actions:actions,
+    collisions:collisions,
+    condition:document.getElementById("condition").value,
+    notes:document.getElementById("notes").value.trim()
+  };
+
+  if(!trial.task){alert("Enter a task name.");return;}
+
+  trials.push(trial);
+  save();
+  this.reset();
+  document.getElementById("task").value="Red block to blue container";
+  document.getElementById("collisions").value="0";
+  alert("Experiment trial saved successfully.");
+});
+
+function render(){
+  const total=trials.length;
+  const successful=trials.filter(t=>t.outcome==="Success").length;
+  const avg=total?trials.reduce((s,t)=>s+t.time,0)/total:0;
+  const collisions=trials.reduce((s,t)=>s+t.collisions,0);
+
+  document.getElementById("total").textContent=total;
+  document.getElementById("success").textContent=
+    total?(successful/total*100).toFixed(1)+"%":"0%";
+  document.getElementById("average").textContent=avg.toFixed(2)+" s";
+  document.getElementById("collisionTotal").textContent=collisions;
+  document.getElementById("empty").style.display=total?"none":"block";
+
+  document.getElementById("history").innerHTML=trials.map(t=>
+    `<tr>
+      <td>${t.id}</td>
+      <td>${escapeHTML(t.task)}</td>
+      <td>${escapeHTML(t.outcome)}</td>
+      <td>${t.time.toFixed(2)}</td>
+      <td>${t.actions}</td>
+      <td>${t.collisions}</td>
+      <td>${escapeHTML(t.condition)}</td>
+    </tr>`
+  ).join("");
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function exportCSV(){
+  if(!trials.length){alert("No experiment records to export.");return;}
+
+  const headers=["Trial","Date","Task","Outcome","Execution Time (s)",
+    "Actions","Collisions","Condition","Notes"];
+
+  const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+
+  const rows=trials.map(t=>[
+    t.id,t.date,t.task,t.outcome,t.time,
+    t.actions,t.collisions,t.condition,t.notes
+  ].map(quote).join(","));
+
+  const csv=[headers.map(quote).join(","),...rows].join("\r\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="robotics_experiment_results.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearData(){
+  if(!confirm("Delete all saved experiment records? Export a backup first."))return;
+  trials=[];
+  localStorage.removeItem(KEY);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
