@@ -1,0 +1,63 @@
+<mujoco model="two_link_robot_push_demo">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+  <visual>
+    <global offwidth="1280" offheight="900"/>
+    <quality shadowsize="2048"/>
+  </visual>
+  <default>
+    <joint damping="2" armature="0.02"/>
+    <geom condim="3" friction="1.0 0.02 0.002" solref="0.01 1"/>
+    <position kp="90" kv="12" forcerange="-35 35"/>
+  </default>
+
+  <worldbody>
+    <light pos="0 0 2.5" dir="0 0 -1" diffuse="0.8 0.8 0.8"/>
+    <camera name="overview" pos="0.35 -1.55 1.45" xyaxes="1 0 0 0 0.68 0.73"/>
+
+    <geom name="floor" type="plane" size="2 2 0.1" rgba="0.12 0.16 0.22 1"/>
+    <body name="table" pos="0.25 0 0.025">
+      <geom type="box" size="0.78 0.42 0.025" rgba="0.35 0.39 0.45 1"
+            friction="1.2 0.02 0.002"/>
+    </body>
+
+    <!-- Visual target zone; intentionally non-colliding -->
+    <geom name="target_zone" type="box" pos="0.58 0 0.052"
+          size="0.13 0.17 0.002" rgba="0.08 0.42 0.95 0.35"
+          contype="0" conaffinity="0"/>
+
+    <!-- Robot base and two revolute joints in the horizontal plane -->
+    <body name="robot_base" pos="-0.35 0 0.13">
+      <geom type="cylinder" size="0.085 0.065" rgba="0.28 0.55 0.78 1"/>
+      <body name="link1">
+        <joint name="shoulder" type="hinge" axis="0 0 1"
+               range="-2.8 2.8"/>
+        <geom name="upper_arm" type="capsule" fromto="0 0 0 0.48 0 0"
+              size="0.035" rgba="0.25 0.72 0.9 1"/>
+        <body name="link2" pos="0.48 0 0">
+          <joint name="elbow" type="hinge" axis="0 0 1"
+                 range="-2.8 2.8"/>
+          <geom name="forearm" type="capsule" fromto="0 0 0 0.42 0 0"
+                size="0.03" rgba="0.32 0.85 0.78 1"/>
+          <body name="ee" pos="0.42 0 0">
+            <geom name="pusher" type="sphere" size="0.047"
+                  rgba="0.95 0.88 0.35 1"/>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <!-- Free-moving red block on the table -->
+    <body name="block" pos="0.18 0 0.112">
+      <freejoint name="block_free"/>
+      <geom name="red_block" type="box" size="0.06 0.06 0.06"
+            rgba="0.95 0.20 0.22 1"
+            friction="0.45 0.01 0.001" mass="0.12"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="shoulder_motor" joint="shoulder" ctrlrange="-2.8 2.8"/>
+    <position name="elbow_motor" joint="elbow" ctrlrange="-2.8 2.8"/>
+  </actuator>
+</mujoco>
